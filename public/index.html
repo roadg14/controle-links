@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Controle de Chamados de Links</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body>
+
+    <h1>🌐 Controle de Chamados de Links</h1>
+
+    <!-- DASHBOARD -->
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>📊 Total</h3>
+            <h2 id="total">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>🔴 Abertos</h3>
+            <h2 id="abertos">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>✅ Fechados</h3>
+            <h2 id="fechados">0</h2>
+        </div>
+
+    </div>
+
+    <!-- FORMULÁRIO -->
+
+    <form id="form">
+
+        <select id="unidade" required>
+
+            <option value="">Selecione a Unidade</option>
+
+            <option value="Recife">Recife</option>
+            <option value="Rio Mar">Rio Mar</option>
+            <option value="Casa Amarela">Casa Amarela</option>
+            <option value="São Lourenço">São Lourenço</option>
+            <option value="Piedade">Piedade</option>
+            <option value="Caruaru">Caruaru</option>
+            <option value="Arcoverde">Arcoverde</option>
+            <option value="Serra Talhada">Serra Talhada</option>
+            <option value="Buíque">Buíque</option>
+            <option value="Belo Jardim">Belo Jardim</option>
+            <option value="Triunfo">Triunfo</option>
+            <option value="Guadalupe">Guadalupe</option>
+            <option value="Garanhuns">Garanhuns</option>
+            <option value="Surubim">Surubim</option>
+            <option value="Floresta">Floresta</option>
+            <option value="Bodocó">Bodocó</option>
+            <option value="Petrolina">Petrolina</option>
+            <option value="Araripina">Araripina</option>
+            <option value="Santa Rita">Santa Rita</option>
+
+        </select>
+
+        <input
+            id="protocolo"
+            type="text"
+            placeholder="Digite o Protocolo"
+            required>
+
+        <button type="submit">
+            ➕ Abrir Chamado
+        </button>
+
+    </form>
+
+    <!-- EXPORTAR -->
+
+    <button
+        class="exportar"
+        type="button"
+        onclick="exportar()">
+
+        📥 Exportar Excel
+
+    </button>
+
+    <!-- GRAFICO -->
+
+    <h2>📈 Chamados por Unidade</h2>
+
+    <div class="grafico-container">
+        <canvas id="grafico"></canvas>
+    </div>
+
+    <div id="cardsUnidades" class="cards-unidades"></div>
+
+    <!-- LEGENDA -->
+
+    <div class="legenda-unidades">
+
+        <span style="background:#3b82f6;">Sede</span>
+        <span style="background:#10b981;">Rio Mar</span>
+        <span style="background:#f59e0b;">Casa Amarela</span>
+        <span style="background:#ef4444;">São Lourenço</span>
+        <span style="background:#8b5cf6;">Piedade</span>
+        <span style="background:#06b6d4;">Caruaru</span>
+        <span style="background:#84cc16;">Arcoverde</span>
+        <span style="background:#ec4899;">Serra Talhada</span>
+        <span style="background:#f97316;">Buíque</span>
+        <span style="background:#14b8a6;">Belo Jardim</span>
+        <span style="background:#6366f1;">Triunfo</span>
+        <span style="background:#eab308;">Guadalupe</span>
+        <span style="background:#22c55e;">Garanhuns</span>
+        <span style="background:#0ea5e9;">Surubim</span>
+        <span style="background:#d946ef;">Floresta</span>
+        <span style="background:#a855f7;">Bodocó</span>
+        <span style="background:#dc2626;">Petrolina</span>
+        <span style="background:#65a30d;">Araripina</span>
+        <span style="background:#0891b2;">Santa Rita</span>
+
+    </div>
+
+    <!-- CARDS POR UNIDADE -->
+
+    <h2>🏢 Resumo por Unidade</h2>
+
+    <div
+        id="cardsUnidades"
+        class="cards-unidades">
+
+    </div>
+
+    <!-- TABELA -->
+
+    <h2>📋 Chamados Registrados</h2>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>ID</th>
+                <th>Unidade</th>
+                <th>Protocolo</th>
+                <th>Status</th>
+                <th>Data Abertura</th>
+                <th>Ação</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody id="tabela">
+
+        </tbody>
+
+    </table>
+</body>
+
+</html>
