@@ -5,437 +5,459 @@ const ExcelJS = require("exceljs");
 
 const app = express();
 
+/* ==========================
+ CONFIGURAÇÕES
+========================== */
+
 app.use(cors());
 app.use(express.json());
 app.use(express.static("public"));
 
 /* ==========================
-   MONGODB
+ MONGODB
 ========================== */
 
-mongoose.connect("mongodb://127.0.0.1:27017/chamados_links");
+const MONGODB_URI =
+  process.env.MONGODB_URI ||
+  "mongodb://127.0.0.1:27017/chamados_links";
 
-mongoose.connection.once("open", () => {
-    console.log("✅ MongoDB conectado");
-});
+mongoose
+  .connect(MONGODB_URI)
+  .then(() => {
+    console.log("✅ MongoDB conectado com sucesso");
+  })
+  .catch((err) => {
+    console.error("❌ Erro ao conectar MongoDB:", err.message);
+  });
 
 mongoose.connection.on("error", (err) => {
-    console.error("Erro MongoDB:", err);
+  console.error("Erro MongoDB:", err.message);
 });
 
 /* ==========================
-   MODEL
+ MODEL
 ========================== */
 
 const ChamadoSchema = new mongoose.Schema({
-    unidade: {
-        type: String,
-        required: true
-    },
-    protocolo: {
-        type: String,
-        required: true
-    },
-    status: {
-        type: String,
-        default: "Aberto"
-    },
-    data_abertura: {
-        type: Date,
-        default: Date.now
-    },
-    data_fechamento: {
-        type: Date,
-        default: null
-    }
+  unidade: {
+    type: String,
+    required: true
+  },
+
+  protocolo: {
+    type: String,
+    required: true
+  },
+
+  status: {
+    type: String,
+    default: "Aberto"
+  },
+
+  data_abertura: {
+    type: Date,
+    default: Date.now
+  },
+
+  data_fechamento: {
+    type: Date,
+    default: null
+  }
 });
 
 const Chamado = mongoose.model(
-    "Chamado",
-    ChamadoSchema
+  "Chamado",
+  ChamadoSchema
 );
 
 /* ==========================
-   FUNÇÃO DATA BR
+ FUNÇÃO DATA BR
 ========================== */
 
 function formatarDataBR(data) {
+  if (!data) {
+    return "";
+  }
 
-    if (!data) {
-        return "";
-    }
-
-    return new Date(data).toLocaleString("pt-BR");
-
+  return new Date(data).toLocaleString("pt-BR", {
+    timeZone: "America/Recife"
+  });
 }
 
 /* ==========================
-   STATUS
+ STATUS
 ========================== */
 
 app.get("/api/status", (req, res) => {
-
-    res.json({
-        sistema: "Controle de Links",
-        status: "Online",
-        data: new Date().toLocaleString("pt-BR")
-    });
-
+  res.json({
+    sistema: "Controle de Links",
+    status:
+      mongoose.connection.readyState === 1
+        ? "Online"
+        : "Banco de dados desconectado",
+    mongodb:
+      mongoose.connection.readyState === 1
+        ? "Conectado"
+        : "Desconectado",
+    data: formatarDataBR(new Date())
+  });
 });
 
 /* ==========================
-   LISTAR CHAMADOS
+ LISTAR CHAMADOS
 ========================== */
 
 app.get("/api/chamados", async (req, res) => {
+  try {
+    const chamados = await Chamado.find()
+      .sort({ data_abertura: -1 });
 
-    try {
+    const resultado = chamados.map((chamado) => ({
+      id: chamado._id,
+      unidade: chamado.unidade,
+      protocolo: chamado.protocolo,
+      status: chamado.status,
+      data_abertura: formatarDataBR(
+        chamado.data_abertura
+      ),
+      data_fechamento: formatarDataBR(
+        chamado.data_fechamento
+      )
+    }));
 
-        const chamados = await Chamado.find()
-            .sort({ data_abertura: -1 });
+    res.json(resultado);
 
-        const resultado = chamados.map(chamado => ({
-            id: chamado._id,
-            unidade: chamado.unidade,
-            protocolo: chamado.protocolo,
-            status: chamado.status,
-            data_abertura: formatarDataBR(chamado.data_abertura),
-            data_fechamento: formatarDataBR(chamado.data_fechamento)
-        }));
+  } catch (err) {
+    console.error("Erro ao listar chamados:", err);
 
-        res.json(resultado);
-
-    } catch (err) {
-
-        console.error(err);
-
-        res.status(500).json({
-            success: false,
-            erro: err.message
-        });
-
-    }
-
+    res.status(500).json({
+      success: false,
+      erro: err.message
+    });
+  }
 });
 
 /* ==========================
-   ABRIR CHAMADO
+ ABRIR CHAMADO
 ========================== */
 
 app.post("/api/chamados", async (req, res) => {
+  try {
+    console.log("==============================");
+    console.log("NOVO CHAMADO");
+    console.log(req.body);
+    console.log("==============================");
 
-    try {
+    const { unidade, protocolo } = req.body;
 
-        console.log("================================");
-        console.log("NOVO CHAMADO");
-        console.log(req.body);
-        console.log("================================");
-
-        const { unidade, protocolo } = req.body;
-
-        if (!unidade || !protocolo) {
-
-            return res.status(400).json({
-                success: false,
-                mensagem: "Preencha Unidade e Protocolo"
-            });
-
-        }
-
-        const chamado = await Chamado.create({
-            unidade,
-            protocolo,
-            status: "Aberto"
-        });
-
-        res.json({
-            success: true,
-            id: chamado._id
-        });
-
-    } catch (err) {
-
-        console.error("Erro ao salvar:", err);
-
-        res.status(500).json({
-            success: false,
-            erro: err.message
-        });
-
+    if (
+      typeof unidade !== "string" ||
+      typeof protocolo !== "string" ||
+      !unidade.trim() ||
+      !protocolo.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        mensagem: "Preencha Unidade e Protocolo"
+      });
     }
 
+    const chamado = await Chamado.create({
+      unidade: unidade.trim(),
+      protocolo: protocolo.trim(),
+      status: "Aberto"
+    });
+
+    console.log("✅ Chamado registrado:", chamado._id);
+
+    res.json({
+      success: true,
+      id: chamado._id
+    });
+
+  } catch (err) {
+    console.error("Erro ao salvar chamado:", err);
+
+    res.status(500).json({
+      success: false,
+      erro: err.message
+    });
+  }
 });
 
 /* ==========================
-   FECHAR CHAMADO
+ FECHAR CHAMADO
 ========================== */
 
 app.put("/api/chamados/:id/fechar", async (req, res) => {
-
-    try {
-
-        const resultado =
-            await Chamado.findByIdAndUpdate(
-                req.params.id,
-                {
-                    status: "Fechado",
-                    data_fechamento: new Date()
-                }
-            );
-
-        res.json({
-            success: true,
-            alterados: resultado ? 1 : 0
-        });
-
-    } catch (err) {
-
-        console.error(err);
-
-        res.status(500).json({
-            success: false,
-            erro: err.message
-        });
-
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        mensagem: "ID inválido"
+      });
     }
 
+    const resultado = await Chamado.findByIdAndUpdate(
+      req.params.id,
+      {
+        status: "Fechado",
+        data_fechamento: new Date()
+      },
+      {
+        new: true
+      }
+    );
+
+    res.json({
+      success: true,
+      alterados: resultado ? 1 : 0
+    });
+
+  } catch (err) {
+    console.error("Erro ao fechar chamado:", err);
+
+    res.status(500).json({
+      success: false,
+      erro: err.message
+    });
+  }
 });
 
 /* ==========================
-   DASHBOARD
+ DASHBOARD
 ========================== */
 
 app.get("/api/dashboard", async (req, res) => {
+  try {
+    const total = await Chamado.countDocuments();
 
-    try {
+    const abertos = await Chamado.countDocuments({
+      status: "Aberto"
+    });
 
-        const total =
-            await Chamado.countDocuments();
+    const fechados = await Chamado.countDocuments({
+      status: "Fechado"
+    });
 
-        const abertos =
-            await Chamado.countDocuments({
-                status: "Aberto"
-            });
+    res.json({
+      total,
+      abertos,
+      fechados
+    });
 
-        const fechados =
-            await Chamado.countDocuments({
-                status: "Fechado"
-            });
+  } catch (err) {
+    console.error("Erro no dashboard:", err);
 
-        res.json({
-            total,
-            abertos,
-            fechados
-        });
-
-    } catch (err) {
-
-        console.error(err);
-
-        res.status(500).json({
-            success: false,
-            erro: err.message
-        });
-
-    }
-
+    res.status(500).json({
+      success: false,
+      erro: err.message
+    });
+  }
 });
 
 /* ==========================
-   RELATÓRIO MENSAL
+ RELATÓRIO MENSAL
 ========================== */
 
 app.get("/api/relatorio/mensal", async (req, res) => {
+  try {
+    const agora = new Date();
 
-    try {
+    const partes = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Recife",
+      year: "numeric",
+      month: "numeric"
+    }).formatToParts(agora);
 
-        const agora = new Date();
+    const ano = Number(
+      partes.find((p) => p.type === "year").value
+    );
 
-        const inicioMes = new Date(
-            agora.getFullYear(),
-            agora.getMonth(),
-            1
-        );
+    const mes = Number(
+      partes.find((p) => p.type === "month").value
+    );
 
-        const fimMes = new Date(
-            agora.getFullYear(),
-            agora.getMonth() + 1,
-            1
-        );
+    const inicioMes = new Date(
+      Date.UTC(ano, mes - 1, 1, 3)
+    );
 
-        const chamadosMes = await Chamado.find({
-            data_abertura: {
-                $gte: inicioMes,
-                $lt: fimMes
-            }
-        });
+    const fimMes = new Date(
+      Date.UTC(ano, mes, 1, 3)
+    );
 
-        const total = chamadosMes.length;
+    const chamadosMes = await Chamado.find({
+      data_abertura: {
+        $gte: inicioMes,
+        $lt: fimMes
+      }
+    });
 
-        const abertos = chamadosMes.filter(
-            c => c.status === "Aberto"
-        ).length;
+    const total = chamadosMes.length;
 
-        const fechados = chamadosMes.filter(
-            c => c.status === "Fechado"
-        ).length;
+    const abertos = chamadosMes.filter(
+      (c) => c.status === "Aberto"
+    ).length;
 
-        const unidades = {};
+    const fechados = chamadosMes.filter(
+      (c) => c.status === "Fechado"
+    ).length;
 
-        chamadosMes.forEach(chamado => {
+    const unidades = {};
 
-            unidades[chamado.unidade] =
-                (unidades[chamado.unidade] || 0) + 1;
+    chamadosMes.forEach((chamado) => {
+      unidades[chamado.unidade] =
+        (unidades[chamado.unidade] || 0) + 1;
+    });
 
-        });
+    const ranking = Object.entries(unidades)
+      .sort((a, b) => b[1] - a[1])
+      .map(([unidade, total]) => ({
+        unidade,
+        total
+      }));
 
-        const ranking = Object.entries(unidades)
-            .sort((a, b) => b[1] - a[1])
-            .map(([unidade, total]) => ({
-                unidade,
-                total
-            }));
+    res.json({
+      success: true,
+      periodo:
+        `${String(mes).padStart(2, "0")}/${ano}`,
+      total,
+      abertos,
+      fechados,
+      ranking
+    });
 
-        res.json({
-            success: true,
-            periodo:
-                `${String(
-                    agora.getMonth() + 1
-                ).padStart(2, "0")}/${agora.getFullYear()}`,
-            total,
-            abertos,
-            fechados,
-            ranking
-        });
+  } catch (err) {
+    console.error("Erro no relatório mensal:", err);
 
-    } catch (err) {
-
-        console.error(err);
-
-        res.status(500).json({
-            success: false,
-            erro: err.message
-        });
-
-    }
-
+    res.status(500).json({
+      success: false,
+      erro: err.message
+    });
+  }
 });
 
 /* ==========================
-   EXPORTAR EXCEL
+ EXPORTAR EXCEL
 ========================== */
 
 app.get("/api/exportar", async (req, res) => {
+  try {
+    const workbook = new ExcelJS.Workbook();
 
-    try {
+    const sheet = workbook.addWorksheet("Chamados");
 
-        const workbook = new ExcelJS.Workbook();
+    sheet.columns = [
+      { header: "ID", key: "id", width: 28 },
+      { header: "Unidade", key: "unidade", width: 25 },
+      { header: "Protocolo", key: "protocolo", width: 20 },
+      { header: "Status", key: "status", width: 15 },
+      {
+        header: "Data Abertura",
+        key: "data_abertura",
+        width: 25
+      },
+      {
+        header: "Data Fechamento",
+        key: "data_fechamento",
+        width: 25
+      }
+    ];
 
-        const sheet = workbook.addWorksheet("Chamados");
+    const chamados = await Chamado.find()
+      .sort({ data_abertura: -1 });
 
-        sheet.columns = [
-            { header: "ID", key: "id", width: 28 },
-            { header: "Unidade", key: "unidade", width: 25 },
-            { header: "Protocolo", key: "protocolo", width: 20 },
-            { header: "Status", key: "status", width: 15 },
-            { header: "Data Abertura", key: "data_abertura", width: 25 },
-            { header: "Data Fechamento", key: "data_fechamento", width: 25 }
-        ];
+    chamados.forEach((chamado) => {
+      sheet.addRow({
+        id: chamado._id.toString(),
+        unidade: chamado.unidade,
+        protocolo: chamado.protocolo,
+        status: chamado.status,
+        data_abertura: formatarDataBR(
+          chamado.data_abertura
+        ),
+        data_fechamento: formatarDataBR(
+          chamado.data_fechamento
+        )
+      });
+    });
 
-        const chamados = await Chamado.find()
-            .sort({ data_abertura: -1 });
+    sheet.getRow(1).font = {
+      bold: true,
+      color: { argb: "FFFFFFFF" }
+    };
 
-        chamados.forEach(chamado => {
+    sheet.getRow(1).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF1565C0" }
+    };
 
-            sheet.addRow({
-                id: chamado._id.toString(),
-                unidade: chamado.unidade,
-                protocolo: chamado.protocolo,
-                status: chamado.status,
-                data_abertura:
-                    formatarDataBR(
-                        chamado.data_abertura
-                    ),
-                data_fechamento:
-                    formatarDataBR(
-                        chamado.data_fechamento
-                    )
-            });
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
 
-        });
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=Chamados.xlsx"
+    );
 
-        res.setHeader(
-            "Content-Type",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        );
+    await workbook.xlsx.write(res);
 
-        res.setHeader(
-            "Content-Disposition",
-            "attachment; filename=Chamados.xlsx"
-        );
+    res.end();
 
-        await workbook.xlsx.write(res);
+  } catch (err) {
+    console.error("Erro ao exportar Excel:", err);
 
-        res.end();
-
-    } catch (err) {
-
-        console.error(err);
-
-        res.status(500).json({
-            success: false,
-            erro: err.message
-        });
-
+    if (!res.headersSent) {
+      res.status(500).json({
+        success: false,
+        erro: err.message
+      });
+    } else {
+      res.end();
     }
-
+  }
 });
 
 /* ==========================
-   LIMPAR TESTES
+ LIMPAR TESTES
 ========================== */
 
 app.delete("/api/chamados/teste", async (req, res) => {
+  try {
+    const resultado = await Chamado.deleteMany({
+      protocolo: {
+        $regex: "^TESTE",
+        $options: "i"
+      }
+    });
 
-    try {
+    res.json({
+      success: true,
+      removidos: resultado.deletedCount
+    });
 
-        const resultado =
-            await Chamado.deleteMany({
-                protocolo: {
-                    $regex: "^TESTE",
-                    $options: "i"
-                }
-            });
+  } catch (err) {
+    console.error("Erro ao limpar testes:", err);
 
-        res.json({
-            success: true,
-            removidos:
-                resultado.deletedCount
-        });
-
-    } catch (err) {
-
-        console.error(err);
-
-        res.status(500).json({
-            success: false,
-            erro: err.message
-        });
-
-    }
-
+    res.status(500).json({
+      success: false,
+      erro: err.message
+    });
+  }
 });
 
 /* ==========================
-   SERVIDOR
+ SERVIDOR
 ========================== */
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-
-    console.log(
-        `🚀 Servidor iniciado em http://localhost:${PORT}`
-    );
-
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("==============================");
+  console.log("🚀 CONTROLE DE LINKS");
+  console.log(`✅ Servidor iniciado na porta ${PORT}`);
+  console.log("==============================");
 });
