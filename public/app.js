@@ -24,7 +24,7 @@ const coresUnidades = {
     "Piedade": "#8b5cf6",
     "Caruaru": "#06b6d4",
     "Arcoverde": "#84cc16",
-    "Serra Talhada": "#ec4848",
+    "Serra Talhada": "#ec4899",
     "Buíque": "#f97316",
     "Belo Jardim": "#14b8a6",
     "Triunfo": "#6366f1",
@@ -43,22 +43,16 @@ const coresUnidades = {
 ========================== */
 
 async function carregarDashboard() {
-
     try {
-
         const resposta = await fetch(`${API}/dashboard`);
         const dados = await resposta.json();
 
         total.textContent = dados.total || 0;
         abertos.textContent = dados.abertos || 0;
         fechados.textContent = dados.fechados || 0;
-
     } catch (erro) {
-
         console.error("Erro ao carregar dashboard:", erro);
-
     }
-
 }
 
 /* ==========================
@@ -66,9 +60,7 @@ async function carregarDashboard() {
 ========================== */
 
 async function carregarChamados() {
-
     try {
-
         const resposta = await fetch(`${API}/chamados`);
         const chamados = await resposta.json();
 
@@ -94,27 +86,23 @@ async function carregarChamados() {
                 <td>
                     ${
                         chamado.status === "Aberto"
-                            ? `<button onclick="fecharChamado(${chamado.id})">
-                                   ✅ Fechar
-                               </button>`
-                            : "✔"
+                        ? `<button onclick="fecharChamado('${chamado.id}')">
+                                ✅ Fechar
+                           </button>`
+                        : "✔"
                     }
                 </td>
             `;
 
             tabela.appendChild(linha);
-
         });
 
         criarGrafico(chamados);
         criarCardsUnidades(chamados);
 
     } catch (erro) {
-
         console.error("Erro ao carregar chamados:", erro);
-
     }
-
 }
 
 /* ==========================
@@ -151,14 +139,17 @@ form.addEventListener("submit", async (e) => {
 
         } else {
 
-            alert(resultado.mensagem || resultado.erro || "Erro ao salvar");
+            alert(
+                resultado.mensagem ||
+                resultado.erro ||
+                "Erro ao salvar"
+            );
 
         }
 
     } catch (erro) {
 
         console.error("Erro ao registrar chamado:", erro);
-
         alert("Erro ao registrar chamado.");
 
     }
@@ -202,13 +193,11 @@ async function fecharChamado(id) {
 ========================== */
 
 function exportar() {
-
     window.location.href = `${API}/exportar`;
-
 }
 
 /* ==========================
-   GRÁFICO ROSQUINHA
+   GRÁFICO
 ========================== */
 
 function criarGrafico(chamados) {
@@ -240,58 +229,53 @@ function criarGrafico(chamados) {
     );
 
     chart = new Chart(ctx, {
-
         type: "bar",
 
         data: {
-
             labels,
-
             datasets: [{
                 label: "Chamados por Unidade",
                 data: valores,
                 backgroundColor: cores,
                 borderRadius: 10
             }]
-
         },
 
         options: {
-    responsive: true,
-    maintainAspectRatio: false,
+            responsive: true,
+            maintainAspectRatio: false,
 
-    plugins: {
-        legend: {
-            display: false
-        }
-    },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
 
-    scales: {
-        x: {
-            ticks: {
-                color: "#ffffff",
-                autoSkip: false,
-                font: {
-                    size: 18,
-                    weight: "bold"
+            scales: {
+                x: {
+                    ticks: {
+                        color: "#ffffff",
+                        autoSkip: false,
+                        font: {
+                            size: 18,
+                            weight: "bold"
+                        }
+                    }
+                },
+
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: "#ffffff",
+                        stepSize: 1,
+                        font: {
+                            size: 16,
+                            weight: "bold"
+                        }
+                    }
                 }
             }
-        },
-
-        y: {
-            beginAtZero: true,
-            ticks: {
-                color: "#ffffff",
-                stepSize: 1,
-                font: {
-                    size: 16,
-                    weight: "bold"
-                }
-            }
         }
-    }
-}
-
     });
 
 }
@@ -338,6 +322,7 @@ function criarCardsUnidades(chamados) {
             container.appendChild(card);
 
         });
+
 }
 
 /* ==========================

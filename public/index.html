@@ -2,7 +2,6 @@
 <html lang="pt-BR">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -11,7 +10,6 @@
     <link rel="stylesheet" href="style.css">
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 </head>
 
 <body>
@@ -92,7 +90,7 @@
 
     </button>
 
-    <!-- GRAFICO -->
+    <!-- GRÁFICO -->
 
     <h2>📈 Chamados por Unidade</h2>
 
@@ -100,13 +98,20 @@
         <canvas id="grafico"></canvas>
     </div>
 
-    <div id="cardsUnidades" class="cards-unidades"></div>
+    <!-- CARDS POR UNIDADE -->
+
+    <h2>🏢 Resumo por Unidade</h2>
+
+    <div
+        id="cardsUnidades"
+        class="cards-unidades">
+    </div>
 
     <!-- LEGENDA -->
 
     <div class="legenda-unidades">
 
-        <span style="background:#3b82f6;">Sede</span>
+        <span style="background:#3b82f6;">Recife</span>
         <span style="background:#10b981;">Rio Mar</span>
         <span style="background:#f59e0b;">Casa Amarela</span>
         <span style="background:#ef4444;">São Lourenço</span>
@@ -128,16 +133,6 @@
 
     </div>
 
-    <!-- CARDS POR UNIDADE -->
-
-    <h2>🏢 Resumo por Unidade</h2>
-
-    <div
-        id="cardsUnidades"
-        class="cards-unidades">
-
-    </div>
-
     <!-- TABELA -->
 
     <h2>📋 Chamados Registrados</h2>
@@ -147,23 +142,23 @@
         <thead>
 
             <tr>
-
                 <th>ID</th>
                 <th>Unidade</th>
                 <th>Protocolo</th>
                 <th>Status</th>
                 <th>Data Abertura</th>
                 <th>Ação</th>
-
             </tr>
 
         </thead>
 
         <tbody id="tabela">
-
         </tbody>
 
     </table>
+
+    <script src="app.js"></script>
+
 </body>
 
 </html>
